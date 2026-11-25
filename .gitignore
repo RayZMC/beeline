@@ -1,0 +1,23 @@
+# Local credentials
+DOCS.md
+.env
+.env.*
+!.env.example
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Frontend dependencies, builds, and test output
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+Desktop.ini
