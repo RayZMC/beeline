@@ -1,3 +1,7 @@
+@layer theme, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
@@ -8,27 +12,41 @@ body {
   height: 100vh;
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
 }
 
-.app > header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.25rem 1rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid #ced9d3;
+.masthead {
+  background: #143d32;
+  color: #fff;
 }
 
-header h1 {
+.wordmark {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1;
   letter-spacing: -0.06em;
 }
 
-header p {
-  margin: 0;
+.wordmark span {
+  color: #c4ed73;
+}
+
+.tagline {
+  color: #e0ece6;
+}
+
+.region {
+  border-inline-start: 2px solid #c4ed73;
+  padding-inline-start: 0.65rem;
+}
+
+.project-credit {
+  background: #f6f8f5;
+  border-top: 1px solid #ced9d3;
   color: #475b51;
+  font-size: 0.8125rem;
+  line-height: 1.4;
 }
 
 .transit-map {
