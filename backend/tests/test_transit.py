@@ -1,0 +1,63 @@
+from datetime import UTC, datetime
+
+import pytest
+from google.transit import gtfs_realtime_pb2
+
+from transit import decode_vehicle_positions
+
+
+def sample_feed():
+    feed = gtfs_realtime_pb2.FeedMessage()
+    feed.header.gtfs_realtime_version = "2.0"
+    bus = feed.entity.add(id="sample-entity").vehicle
+    bus.vehicle.id = "sample-bus"
+    bus.position.latitude = 49.25
+    bus.position.longitude = -123.125
+    bus.trip.route_id = "internal-route"
+    return feed
+
+
+def test_decodes_vehicle_identity_location_and_observation_time():
+    feed = sample_feed()
+    feed.entity[0].vehicle.timestamp = 1_700_000_000
+    vehicles = decode_vehicle_positions(feed.SerializeToString())
+
+    assert len(vehicles) == 1
+    bus = vehicles[0]
+    assert bus.vehicle_id == "sample-bus"
+    assert (bus.latitude, bus.longitude) == (49.25, -123.125)
+    assert bus.updated_at == datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC)
+    assert bus.route_number is None
+
+
+def test_skips_incomplete_and_out_of_range_positions_without_losing_valid_bus():
+    feed = sample_feed()
+    missing = feed.entity.add(id="missing").vehicle
+    missing.vehicle.id = "bus-without-longitude"
+    missing.position.latitude = 49.25
+    invalid = feed.entity.add(id="invalid").vehicle
+    invalid.CopyFrom(feed.entity[0].vehicle)
+    invalid.vehicle.id = "bus-outside-range"
+    invalid.position.longitude = 181
+
+    # Partial serialization lets the test represent a broken upstream record
+    vehicles = decode_vehicle_positions(feed.SerializePartialToString())
+
+    assert [bus.vehicle_id for bus in vehicles] == ["sample-bus"]
+    assert vehicles[0].updated_at is None
+
+
+@pytest.mark.parametrize("content", [b"", b"invalid feed"])
+def test_rejects_missing_header_or_malformed_bytes(content):
+    with pytest.raises(ValueError):
+        decode_vehicle_positions(content)
+
+
+def test_accepts_empty_snapshot_but_rejects_differential_updates():
+    feed = sample_feed()
+    feed.ClearField("entity")
+    assert decode_vehicle_positions(feed.SerializeToString()) == []
+
+    feed.header.incrementality = gtfs_realtime_pb2.FeedHeader.DIFFERENTIAL
+    with pytest.raises(ValueError, match="full vehicle snapshot"):
+        decode_vehicle_positions(feed.SerializeToString())
