@@ -1,8 +1,16 @@
+import TransitMap from './components/TransitMap'
+import './index.css'
+
 export default function App() {
   return (
-    <main>
-      <h1>beeline.</h1>
-      <p>See your city in motion.</p>
-    </main>
+    <div className="app">
+      <header>
+        <h1>beeline.</h1>
+        <p>See your city in motion.</p>
+      </header>
+      <main aria-label="Interactive map of Metro Vancouver">
+        <TransitMap />
+      </main>
+    </div>
   )
 }
