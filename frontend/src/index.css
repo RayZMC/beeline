@@ -52,3 +52,36 @@ body {
 .transit-map {
   height: 100%;
 }
+
+.map-panel {
+  position: relative;
+  min-height: 0;
+}
+
+.map-status {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 500;
+  max-width: calc(100% - 6rem);
+  margin: 0;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #c5cec9;
+  border-radius: 0.35rem;
+  background: white;
+  color: #17392e;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.bus-marker {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 2px solid white;
+  border-radius: 0.45rem;
+  background: #143d32;
+  color: white;
+  box-shadow: 0 1px 4px #16392e66;
+  font: 700 0.875rem/1 system-ui, sans-serif;
+}
