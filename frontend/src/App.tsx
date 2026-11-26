@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { fetchVehicles, type VehicleResponse } from './api'
 import Header from './components/Header'
+import RouteFilter from './components/RouteFilter'
 import TransitMap from './components/TransitMap'
 import './index.css'
 
 export default function App() {
   const [data, setData] = useState<VehicleResponse | null>(null)
   const [hasError, setHasError] = useState(false)
+  const [selectedRoute, setSelectedRoute] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -22,19 +24,30 @@ export default function App() {
   if (hasError) {
     status = 'Bus data unavailable. Reload to retry.'
   } else if (data?.source === 'demo') {
-    status = data.vehicles.length ? 'Demo buses' : 'Demo data · No buses available'
+    status = 'Demo data'
   } else if (data?.source === 'live') {
-    status = data.vehicles.length ? 'Live · TransLink' : 'Live · No positions reported'
+    status = 'Live · TransLink'
   } else if (data?.source === 'stale') {
     status = 'Stale · Last reported positions'
   }
 
+  const vehicles = data?.vehicles ?? []
+  const visibleVehicles = selectedRoute
+    ? vehicles.filter(vehicle => vehicle.route_number === selectedRoute)
+    : vehicles
+
   return (
     <div className="app">
       <Header />
+      <div className="map-toolbar px-4 py-2 sm:px-6">
+        <RouteFilter vehicles={vehicles} selectedRoute={selectedRoute} onChange={setSelectedRoute} />
+        <p className="map-status" role="status">
+          {status}
+          {data && <span> · {visibleVehicles.length} {visibleVehicles.length === 1 ? 'bus' : 'buses'}</span>}
+        </p>
+      </div>
       <main className="map-panel" aria-label="Interactive map of Metro Vancouver">
-        <TransitMap vehicles={data?.vehicles ?? []} />
-        <p className="map-status" role="status">{status}</p>
+        <TransitMap vehicles={visibleVehicles} />
       </main>
       <footer className="project-credit px-4 py-2 sm:px-6">
         {data && data.source !== 'demo' && (

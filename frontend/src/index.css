@@ -12,7 +12,7 @@ body {
   height: 100vh;
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 
 .masthead {
@@ -58,20 +58,47 @@ body {
   min-height: 0;
 }
 
-.map-status {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: 500;
-  max-width: calc(100% - 6rem);
-  margin: 0;
-  padding: 0.45rem 0.75rem;
-  border: 1px solid #c5cec9;
-  border-radius: 0.35rem;
-  background: white;
-  color: #17392e;
+.map-toolbar,
+.route-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
   font-size: 0.875rem;
+}
+
+.map-toolbar {
+  justify-content: space-between;
+  border-bottom: 1px solid #ced9d3;
+}
+
+.route-filter label {
   font-weight: 600;
+}
+
+.route-filter select {
+  min-width: 7rem;
+  padding: 0.4rem;
+  border: 1px solid #879c91;
+  border-radius: 0.35rem;
+  background-color: white;
+  color: inherit;
+  font: inherit;
+}
+
+.route-filter button {
+  padding: 0.4rem 0.2rem;
+  border: 0;
+  background: transparent;
+  color: #195642;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.map-status {
+  margin: 0;
+  color: #475b51;
 }
 
 .bus-marker {
