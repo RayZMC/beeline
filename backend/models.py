@@ -15,6 +15,6 @@ class Vehicle(BaseModel):
 
 
 class VehicleResponse(BaseModel):
-    source: Literal["demo"]
+    source: Literal["demo", "live", "stale"]
     updated_at: datetime | None = None
     vehicles: list[Vehicle]

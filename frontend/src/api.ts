@@ -9,7 +9,7 @@ export interface Vehicle {
 }
 
 export interface VehicleResponse {
-  source: 'demo'
+  source: 'demo' | 'live' | 'stale'
   updated_at: string | null
   vehicles: Vehicle[]
 }

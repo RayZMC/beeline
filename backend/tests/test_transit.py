@@ -1,9 +1,10 @@
 from datetime import UTC, datetime
 
+import httpx
 import pytest
 from google.transit import gtfs_realtime_pb2
 
-from transit import decode_vehicle_positions
+from transit import decode_vehicle_positions, fetch_positions
 
 
 def sample_feed():
@@ -61,3 +62,16 @@ def test_accepts_empty_snapshot_but_rejects_differential_updates():
     feed.header.incrementality = gtfs_realtime_pb2.FeedHeader.DIFFERENTIAL
     with pytest.raises(ValueError, match="full vehicle snapshot"):
         decode_vehicle_positions(feed.SerializeToString())
+
+
+def test_old_feed_is_stale_even_after_successful_download(monkeypatch):
+    feed = sample_feed()
+    feed.header.timestamp = 1_700_000_000
+
+    def old_snapshot(url, *, params, timeout):
+        return httpx.Response(200, content=feed.SerializeToString(), request=httpx.Request("GET", url))
+
+    monkeypatch.setattr(httpx, "get", old_snapshot)
+    snapshot = fetch_positions("test-key")
+    assert snapshot.source == "stale"
+    assert len(snapshot.vehicles) == 1

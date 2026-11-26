@@ -1,9 +1,19 @@
-from fastapi import FastAPI
+import logging
+import os
+from pathlib import Path
 
-from demo import DEMO_VEHICLES
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException
+
 from models import VehicleResponse
+from transit import VehicleFeed
 
+load_dotenv(Path(__file__).with_name(".env"))
+# HTTP client request logs can include the API key in the URL
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 app = FastAPI(title="Beeline API")
+vehicle_feed = VehicleFeed()
 
 
 @app.get("/api/health")
@@ -13,4 +23,7 @@ def get_health() -> dict[str, str]:
 
 @app.get("/api/vehicles")
 def get_vehicles() -> VehicleResponse:
-    return VehicleResponse(source="demo", vehicles=DEMO_VEHICLES)
+    snapshot = vehicle_feed.get(os.getenv("TRANSLINK_API_KEY", "").strip())
+    if snapshot is None:
+        raise HTTPException(status_code=503, detail="TransLink vehicle positions are unavailable")
+    return snapshot

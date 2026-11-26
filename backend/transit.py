@@ -1,12 +1,16 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
+from time import monotonic
+from threading import Lock
 
+import httpx
 from google.protobuf.message import DecodeError
 from google.transit import gtfs_realtime_pb2
 
-from models import Vehicle
+from demo import DEMO_VEHICLES
+from models import Vehicle, VehicleResponse
 
 
-def decode_vehicle_positions(content: bytes) -> list[Vehicle]:
+def parse_feed(content: bytes):
     feed = gtfs_realtime_pb2.FeedMessage()
     try:
         feed.ParseFromString(content)
@@ -17,7 +21,10 @@ def decode_vehicle_positions(content: bytes) -> list[Vehicle]:
         raise ValueError("Missing GTFS-Realtime feed header")
     if feed.header.incrementality == gtfs_realtime_pb2.FeedHeader.DIFFERENTIAL:
         raise ValueError("Expected a full vehicle snapshot")
+    return feed
 
+
+def vehicles_from_feed(feed) -> list[Vehicle]:
     vehicles = []
     for entity in feed.entity:
         if entity.is_deleted or not entity.HasField("vehicle"):
@@ -46,3 +53,52 @@ def decode_vehicle_positions(content: bytes) -> list[Vehicle]:
             updated_at=updated_at,
         ))
     return vehicles
+
+
+def decode_vehicle_positions(content: bytes) -> list[Vehicle]:
+    return vehicles_from_feed(parse_feed(content))
+
+
+POSITION_URL = "https://gtfsapi.translink.ca/v3/gtfsposition"
+CACHE_SECONDS = 120
+
+
+def fetch_positions(api_key: str) -> VehicleResponse:
+    response = httpx.get(POSITION_URL, params={"apikey": api_key}, timeout=10)
+    response.raise_for_status()
+    feed = parse_feed(response.content)
+    vehicles = vehicles_from_feed(feed)
+    received_at = datetime.now(UTC)
+    observed_at = max((bus.updated_at for bus in vehicles if bus.updated_at), default=None)
+    if feed.header.HasField("timestamp"):
+        observed_at = datetime.fromtimestamp(feed.header.timestamp, tz=UTC)
+    is_old = observed_at is not None and received_at - observed_at > timedelta(minutes=5)
+    return VehicleResponse(
+        source="stale" if is_old else "live", updated_at=received_at, vehicles=vehicles
+    )
+
+
+class VehicleFeed:
+    def __init__(self):
+        self.cached: VehicleResponse | None = None
+        self.next_attempt = 0.0
+        self.lock = Lock()
+
+    def get(self, api_key: str) -> VehicleResponse | None:
+        if not api_key:
+            return VehicleResponse(source="demo", vehicles=DEMO_VEHICLES)
+
+        # Only one request can refresh the shared feed at a time
+        with self.lock:
+            if monotonic() >= self.next_attempt:
+                self.next_attempt = monotonic() + CACHE_SECONDS
+                try:
+                    self.cached = fetch_positions(api_key)
+                except (httpx.HTTPError, ValueError, OverflowError, OSError) as error:
+                    if self.cached and self.cached.source != "demo":
+                        self.cached = self.cached.model_copy(update={"source": "stale"})
+                    elif isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (401, 403):
+                        self.cached = VehicleResponse(source="demo", vehicles=DEMO_VEHICLES)
+                    else:
+                        self.cached = None
+            return self.cached

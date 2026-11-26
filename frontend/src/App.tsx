@@ -23,6 +23,10 @@ export default function App() {
     status = 'Bus data unavailable. Reload to retry.'
   } else if (data?.source === 'demo') {
     status = data.vehicles.length ? 'Demo buses' : 'Demo data · No buses available'
+  } else if (data?.source === 'live') {
+    status = data.vehicles.length ? 'Live · TransLink' : 'Live · No positions reported'
+  } else if (data?.source === 'stale') {
+    status = 'Stale · Last reported positions'
   }
 
   return (
@@ -33,6 +37,12 @@ export default function App() {
         <p className="map-status" role="status">{status}</p>
       </main>
       <footer className="project-credit px-4 py-2 sm:px-6">
+        {data && data.source !== 'demo' && (
+          <div>
+            Some of the data used in this product or service is provided by permission of TransLink.
+            TransLink assumes no responsibility for the accuracy or currency of the Data used in this product or service.
+          </div>
+        )}
         Beeline is an independent project unaffiliated with TransLink.
       </footer>
     </div>
