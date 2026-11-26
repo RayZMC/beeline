@@ -40,6 +40,7 @@ export default function App() {
         {data && data.source !== 'demo' && (
           <div>
             Some of the data used in this product or service is provided by permission of TransLink.
+            Route and arrival data used in this product or service is provided by permission of TransLink.
             TransLink assumes no responsibility for the accuracy or currency of the Data used in this product or service.
           </div>
         )}

@@ -4,6 +4,7 @@ import httpx
 import pytest
 from google.transit import gtfs_realtime_pb2
 
+import transit
 from transit import decode_vehicle_positions, fetch_positions
 
 
@@ -29,6 +30,23 @@ def test_decodes_vehicle_identity_location_and_observation_time():
     assert (bus.latitude, bus.longitude) == (49.25, -123.125)
     assert bus.updated_at == datetime(2023, 11, 14, 22, 13, 20, tzinfo=UTC)
     assert bus.route_number is None
+
+
+@pytest.mark.parametrize(
+    ("short_name", "expected_number"), [("023", "23"), ("R5", "R5"), ("", None)]
+)
+def test_uses_public_route_fields_from_matching_schedule_row(monkeypatch, short_name, expected_number):
+    route = {"route_short_name": short_name, "route_long_name": "Sample route", "route_type": "3"}
+    monkeypatch.setattr(transit, "ROUTES_BY_ID", {"internal-route": route})
+    bus = decode_vehicle_positions(sample_feed().SerializeToString())[0]
+    assert bus.route_number == expected_number
+    assert bus.route_name == "Sample route"
+    assert bus.destination is None
+
+
+def test_excludes_known_non_bus_routes(monkeypatch):
+    monkeypatch.setattr(transit, "ROUTES_BY_ID", {"internal-route": {"route_type": "1"}})
+    assert decode_vehicle_positions(sample_feed().SerializeToString()) == []
 
 
 def test_skips_incomplete_and_out_of_range_positions_without_losing_valid_bus():

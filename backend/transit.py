@@ -1,4 +1,6 @@
+import csv
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from time import monotonic
 from threading import Lock
 
@@ -8,6 +10,14 @@ from google.transit import gtfs_realtime_pb2
 
 from demo import DEMO_VEHICLES
 from models import Vehicle, VehicleResponse
+
+
+def load_routes():
+    with Path(__file__).with_name("routes.txt").open(encoding="utf-8-sig", newline="") as file:
+        return {row["route_id"]: row for row in csv.DictReader(file)}
+
+
+ROUTES_BY_ID = load_routes()
 
 
 def parse_feed(content: bytes):
@@ -38,6 +48,13 @@ def vehicles_from_feed(feed) -> list[Vehicle]:
         if not (-90 <= position.latitude <= 90 and -180 <= position.longitude <= 180):
             continue
 
+        route = ROUTES_BY_ID.get(record.trip.route_id, {})
+        if route and route["route_type"] not in ("3", "11"):
+            continue
+        route_number = route.get("route_short_name") or None
+        if route_number and route_number.isdecimal():
+            route_number = str(int(route_number))
+
         updated_at = None
         if record.HasField("timestamp"):
             try:
@@ -50,6 +67,8 @@ def vehicles_from_feed(feed) -> list[Vehicle]:
             vehicle_id=vehicle_id,
             latitude=position.latitude,
             longitude=position.longitude,
+            route_number=route_number,
+            route_name=route.get("route_long_name") or None,
             updated_at=updated_at,
         ))
     return vehicles
