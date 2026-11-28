@@ -5,6 +5,17 @@ import RouteFilter from './components/RouteFilter'
 import TransitMap from './components/TransitMap'
 import './index.css'
 
+const REFRESH_INTERVAL_MS = 30_000
+const updateTimeFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Vancouver',
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  second: '2-digit',
+  timeZoneName: 'short',
+})
+
 export default function App() {
   const [data, setData] = useState<VehicleResponse | null>(null)
   const [hasError, setHasError] = useState(false)
@@ -12,23 +23,40 @@ export default function App() {
 
   useEffect(() => {
     const controller = new AbortController()
-    fetchVehicles(controller.signal)
-      .then(setData)
-      .catch(() => {
+    let nextRefresh: number | undefined
+
+    async function refresh() {
+      try {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20_000)])
+        const snapshot = await fetchVehicles(signal)
+        if (controller.signal.aborted) return
+        setData(snapshot)
+        setHasError(false)
+      } catch {
         if (!controller.signal.aborted) setHasError(true)
-      })
-    return () => controller.abort()
+      }
+
+      if (!controller.signal.aborted) {
+        nextRefresh = window.setTimeout(refresh, REFRESH_INTERVAL_MS)
+      }
+    }
+
+    void refresh()
+    return () => {
+      controller.abort()
+      window.clearTimeout(nextRefresh)
+    }
   }, [])
 
   let status = 'Loading buses…'
-  if (hasError) {
-    status = 'Bus data unavailable. Reload to retry.'
-  } else if (data?.source === 'demo') {
-    status = 'Demo data'
+  if (data?.source === 'demo') {
+    status = hasError ? 'Demo data · Refresh failed' : 'Demo data'
+  } else if (data && (hasError || data.source === 'stale')) {
+    status = 'Stale · Last reported positions'
   } else if (data?.source === 'live') {
     status = 'Live · TransLink'
-  } else if (data?.source === 'stale') {
-    status = 'Stale · Last reported positions'
+  } else if (hasError) {
+    status = 'Bus data unavailable · Retrying automatically'
   }
 
   const vehicles = data?.vehicles ?? []
@@ -44,6 +72,9 @@ export default function App() {
         <p className="map-status" role="status">
           {status}
           {data && <span> · {visibleVehicles.length} {visibleVehicles.length === 1 ? 'bus' : 'buses'}</span>}
+          {data?.updated_at && (
+            <span> · Updated <time dateTime={data.updated_at}>{updateTimeFormat.format(new Date(data.updated_at))}</time></span>
+          )}
         </p>
       </div>
       <main className="map-panel" aria-label="Interactive map of Metro Vancouver">
