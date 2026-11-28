@@ -4,6 +4,12 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
+class Route(BaseModel):
+    route_id: str
+    route_number: str | None
+    route_name: str | None
+
+
 class Vehicle(BaseModel):
     vehicle_id: str
     latitude: float = Field(ge=-90, le=90)

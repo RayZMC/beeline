@@ -9,7 +9,7 @@ from google.protobuf.message import DecodeError
 from google.transit import gtfs_realtime_pb2
 
 from demo import DEMO_VEHICLES
-from models import Vehicle, VehicleResponse
+from models import Route, Vehicle, VehicleResponse
 
 
 def load_routes():
@@ -18,6 +18,25 @@ def load_routes():
 
 
 ROUTES_BY_ID = load_routes()
+BUS_ROUTE_TYPES = {"3", "11"}
+
+
+def public_route_number(short_name: str) -> str | None:
+    if short_name.isdecimal():
+        return str(int(short_name))
+    return short_name or None
+
+
+def scheduled_bus_routes() -> list[Route]:
+    routes = []
+    for route_id, row in ROUTES_BY_ID.items():
+        if row["route_type"] in BUS_ROUTE_TYPES:
+            routes.append(Route(
+                route_id=route_id,
+                route_number=public_route_number(row["route_short_name"]),
+                route_name=row["route_long_name"] or None,
+            ))
+    return routes
 
 
 def parse_feed(content: bytes):
@@ -49,11 +68,8 @@ def vehicles_from_feed(feed) -> list[Vehicle]:
             continue
 
         route = ROUTES_BY_ID.get(record.trip.route_id, {})
-        if route and route["route_type"] not in ("3", "11"):
+        if route and route["route_type"] not in BUS_ROUTE_TYPES:
             continue
-        route_number = route.get("route_short_name") or None
-        if route_number and route_number.isdecimal():
-            route_number = str(int(route_number))
 
         updated_at = None
         if record.HasField("timestamp"):
@@ -67,7 +83,7 @@ def vehicles_from_feed(feed) -> list[Vehicle]:
             vehicle_id=vehicle_id,
             latitude=position.latitude,
             longitude=position.longitude,
-            route_number=route_number,
+            route_number=public_route_number(route.get("route_short_name", "")),
             route_name=route.get("route_long_name") or None,
             updated_at=updated_at,
         ))

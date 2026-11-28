@@ -15,6 +15,23 @@ def test_health_endpoint_returns_ok():
     assert response.json() == {"status": "ok"}
 
 
+def test_routes_endpoint_lists_scheduled_bus_routes_without_a_key(monkeypatch):
+    monkeypatch.delenv("TRANSLINK_API_KEY", raising=False)
+    monkeypatch.setattr(transit, "ROUTES_BY_ID", {
+        "bus": {"route_type": "3", "route_short_name": "023", "route_long_name": "Sample route"},
+        "trolley": {"route_type": "11", "route_short_name": "R5", "route_long_name": ""},
+        "rail": {"route_type": "2", "route_short_name": "", "route_long_name": "Sample rail"},
+    })
+    with TestClient(app) as client:
+        response = client.get("/api/routes")
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {"route_id": "bus", "route_number": "23", "route_name": "Sample route"},
+        {"route_id": "trolley", "route_number": "R5", "route_name": None},
+    ]
+
+
 def test_vehicles_endpoint_returns_labelled_demo_positions(monkeypatch):
     monkeypatch.delenv("TRANSLINK_API_KEY", raising=False)
     with TestClient(app) as client:
