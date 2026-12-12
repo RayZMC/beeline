@@ -110,8 +110,40 @@ body {
 }
 
 .map-status {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
   margin: 0;
   color: #475b51;
+  font-variant-numeric: tabular-nums;
+}
+
+.feed-label {
+  padding: 0.15rem 0.5rem;
+  border-radius: 0.25rem;
+  background: #edf0ef;
+  color: #344940;
+}
+
+.feed-label[data-state="live"] {
+  background: #e0f2de;
+  color: #18512d;
+}
+
+.feed-label[data-state="stale"] {
+  background: #fff0cb;
+  color: #704200;
+}
+
+.feed-label[data-state="demo"] {
+  background: #e7eff8;
+  color: #234a71;
+}
+
+.feed-label[data-state="unavailable"] {
+  background: #fae6e2;
+  color: #82322b;
 }
 
 .bus-marker {

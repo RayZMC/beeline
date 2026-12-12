@@ -1,20 +1,12 @@
 import { useEffect, useState } from 'react'
 import { fetchVehicles, type VehicleResponse } from './api'
+import FeedStatus from './components/FeedStatus'
 import Header from './components/Header'
 import RouteFilter from './components/RouteFilter'
 import TransitMap from './components/TransitMap'
 import './index.css'
 
 const REFRESH_INTERVAL_MS = 30_000
-const updateTimeFormat = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'America/Vancouver',
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  second: '2-digit',
-  timeZoneName: 'short',
-})
 
 export default function App() {
   const [data, setData] = useState<VehicleResponse | null>(null)
@@ -48,17 +40,6 @@ export default function App() {
     }
   }, [])
 
-  let status = 'Loading buses…'
-  if (data?.source === 'demo') {
-    status = hasError ? 'Demo data · Refresh failed' : 'Demo data'
-  } else if (data && (hasError || data.source === 'stale')) {
-    status = 'Stale · Last reported positions'
-  } else if (data?.source === 'live') {
-    status = 'Live · TransLink'
-  } else if (hasError) {
-    status = 'Bus data unavailable · Retrying automatically'
-  }
-
   const vehicles = data?.vehicles ?? []
   const visibleVehicles = selectedRoute
     ? vehicles.filter(vehicle => vehicle.route_number === selectedRoute)
@@ -69,13 +50,7 @@ export default function App() {
       <Header />
       <div className="map-toolbar px-4 py-2 sm:px-6">
         <RouteFilter vehicles={vehicles} selectedRoute={selectedRoute} onChange={setSelectedRoute} />
-        <p className="map-status" role="status">
-          {status}
-          {data && <span> · {visibleVehicles.length} {visibleVehicles.length === 1 ? 'bus' : 'buses'}</span>}
-          {data?.updated_at && (
-            <span> · Updated <time dateTime={data.updated_at}>{updateTimeFormat.format(new Date(data.updated_at))}</time></span>
-          )}
-        </p>
+        <FeedStatus data={data} hasError={hasError} busCount={visibleVehicles.length} />
       </div>
       <main className="map-panel" aria-label="Interactive map of Metro Vancouver">
         <TransitMap vehicles={visibleVehicles} />
