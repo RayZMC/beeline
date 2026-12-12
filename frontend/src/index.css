@@ -96,6 +96,19 @@ body {
   cursor: pointer;
 }
 
+.route-filter :focus-visible {
+  outline: 2px solid #195642;
+  outline-offset: 2px;
+}
+
+@media (max-width: 40rem), (pointer: coarse) {
+  .route-filter select,
+  .route-filter button {
+    min-height: 2.75rem;
+    padding-inline: 0.65rem;
+  }
+}
+
 .map-status {
   margin: 0;
   color: #475b51;
